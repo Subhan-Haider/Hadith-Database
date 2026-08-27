@@ -1,0 +1,223 @@
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["fullTextSearch"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Collection {
+  id          String    @id @default(uuid())
+  slug        String    @unique
+  name        String
+  name_ar     String?
+  name_en     String?
+  name_ur     String?
+  description String?
+  compiler    String?
+  source      String?
+  created_at  DateTime  @default(now())
+  updated_at  DateTime  @updatedAt
+
+  editions    Edition[]
+  books       Book[]
+  hadiths     Hadith[]
+
+  @@map("collections")
+}
+
+model Edition {
+  id            String    @id @default(uuid())
+  collection_id String
+  name          String
+  publisher     String?
+  edition       String?
+  source        String?
+  source_url    String?
+  language      String?
+  translator    String?
+  license       String?
+  attribution   String?
+  version       String?
+  imported_at   DateTime  @default(now())
+
+  collection    Collection @relation(fields: [collection_id], references: [id], onDelete: Cascade)
+  books         Book[]
+  hadiths       Hadith[]
+  translations  Translation[]
+
+  @@map("editions")
+}
+
+model Book {
+  id               String    @id @default(uuid())
+  collection_id    String
+  edition_id       String
+  book_number      Int
+  title            String
+  title_ar         String?
+  title_en         String?
+  title_ur         String?
+  source_reference String?
+
+  collection       Collection @relation(fields: [collection_id], references: [id], onDelete: Cascade)
+  edition          Edition    @relation(fields: [edition_id], references: [id], onDelete: Cascade)
+  chapters         Chapter[]
+  hadiths          Hadith[]
+
+  @@unique([edition_id, book_number])
+  @@map("books")
+}
+
+model Chapter {
+  id               String    @id @default(uuid())
+  book_id          String
+  chapter_number   Int
+  title            String
+  title_ar         String?
+  title_en         String?
+  title_ur         String?
+  source_reference String?
+
+  book             Book      @relation(fields: [book_id], references: [id], onDelete: Cascade)
+  hadiths          Hadith[]
+
+  @@unique([book_id, chapter_number])
+  @@map("chapters")
+}
+
+model Hadith {
+  id            String    @id @default(uuid())
+  collection_id String
+  edition_id    String
+  book_id       String
+  chapter_id    String
+  hadith_number Int
+  text_ar       String?
+  narrator      String?
+  grade         String?
+  grade_source  String?
+  reference     String?
+  volume        String?
+  page          String?
+  source        String?
+  created_at    DateTime  @default(now())
+  updated_at    DateTime  @updatedAt
+
+  collection    Collection @relation(fields: [collection_id], references: [id], onDelete: Cascade)
+  edition       Edition    @relation(fields: [edition_id], references: [id], onDelete: Cascade)
+  book          Book       @relation(fields: [book_id], references: [id], onDelete: Cascade)
+  chapter       Chapter    @relation(fields: [chapter_id], references: [id], onDelete: Cascade)
+  translations  Translation[]
+
+  @@unique([edition_id, hadith_number])
+  @@map("hadiths")
+}
+
+model Translation {
+  id          String    @id @default(uuid())
+  hadith_id   String
+  edition_id  String
+  language    String
+  text        String
+  translator  String?
+  source      String?
+  license     String?
+  attribution String?
+
+  hadith      Hadith    @relation(fields: [hadith_id], references: [id], onDelete: Cascade)
+  edition     Edition   @relation(fields: [edition_id], references: [id], onDelete: Cascade)
+
+  @@map("translations")
+}
+
+model Narrator {
+  id      String  @id @default(uuid())
+  name    String
+  name_ar String?
+  name_en String?
+  name_ur String?
+  source  String?
+
+  @@map("narrators")
+}
+
+model AuditLog {
+  id             String   @id @default(uuid())
+  admin_id       String
+  action         String
+  record_id      String
+  previous_value String?
+  new_value      String?
+  timestamp      DateTime @default(now())
+
+  @@map("audit_logs")
+}
+
+model ImportJob {
+  id              String   @id @default(uuid())
+  dataset_version String
+  source          String
+  edition         String
+  import_date     DateTime @default(now())
+  checksum        String?
+  record_count    Int      @default(0)
+  status          String   @default("pending") // pending, success, failed
+
+  @@map("import_jobs")
+}
+
+model Account {
+  id                 String  @id @default(cuid())
+  userId             String
+  type               String
+  provider           String
+  providerAccountId  String
+  refresh_token      String?
+  access_token       String?
+  expires_at         Int?
+  token_type         String?
+  scope              String?
+  id_token           String?
+  session_state      String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@map("accounts")
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("sessions")
+}
+
+model User {
+  id            String    @id @default(cuid())
+  name          String?
+  email         String?   @unique
+  emailVerified DateTime?
+  image         String?
+  passwordHash  String?
+  role          String    @default("user")
+  accounts      Account[]
+  sessions      Session[]
+
+  @@map("users")
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+  @@map("verification_tokens")
+}
