@@ -18,8 +18,13 @@ This project is structured as a monorepo using Turborepo or a similar workspace 
 - **Import Jobs**: Automated scripts to keep the local database synchronized with upstream datasets.
 
 ## Getting Started
+
+To initialize the database schema and generate the Prisma client, run:
+
+```bash
 npx prisma generate
 npx prisma migrate dev --name init
+```
 
 ### Prerequisites
 - Node.js (v18+)
