@@ -53,13 +53,14 @@ npx prisma migrate dev --name init
 
 ### Importing Data
 
-To run the import scripts located in `apps/api`. For example:
+To populate the database with Hadiths and translations, run the import scripts located in `apps/api`. For example:
 
 ```bash
 cd apps/api
 npm run start
 ```
+*(Check the `package.json` in `apps/api` for specific import script commands)*
 
 ## License
 
-This project is licensed under the MI License.
+This project is licensed under the MIT License.
